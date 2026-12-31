@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Production_Schedule_2026_V1.A1.55.xlsx</title>
+<title>Production_Schedule_2026_V1.A1.57.xlsx</title>
 <style>
   /* Spreadsheet-style shell: title bar, menu tabs, ribbon, formula bar, cell grid, sheet tabs, status bar. */
   * { box-sizing: border-box; }
@@ -206,7 +206,7 @@
 </head>
 <body>
 <div class="app">
-  <div class="titlebar"><span class="fname" id="fname">Production_Schedule_2026_V1.A1.55.xlsx</span><span class="saved">Saved</span></div>
+  <div class="titlebar"><span class="fname" id="fname">Production_Schedule_2026_V1.A1.57.xlsx</span><span class="saved">Saved</span></div>
   <div class="menu"><span>File</span><span class="on">Home</span><span>Insert</span><span>Page Layout</span><span>Formulas</span><span>Data</span><span>Review</span><span>View</span></div>
 
   <div class="ribbon">
@@ -301,8 +301,24 @@
 
 <script>
 (function () {
-  var VERSION = "V1.A1.55";
+  var STORE = (function () {
+    try { var t = window.sessionStorage; t.setItem("ps__t", "1"); t.removeItem("ps__t"); return t; }
+    catch (e) { return { getItem: function () { return null; }, setItem: function () {}, removeItem: function () {} }; }
+  })();
+  var MIGRATED = 0;
+  try {
+    var LS = window.localStorage, oldKeys = [];
+    for (var qi = 0; qi < LS.length; qi++) { var qk = LS.key(qi); if (qk && qk.indexOf("ps_") === 0) oldKeys.push(qk); }
+    oldKeys.forEach(function (k) {
+      var ok = true;
+      if (STORE.getItem(k) === null) { try { STORE.setItem(k, LS.getItem(k)); } catch (e) { ok = false; } }
+      if (ok) { LS.removeItem(k); MIGRATED++; }
+    });
+  } catch (e) {}
+  var VERSION = "V1.A1.57";
   var CHANGELOG = [
+    { v: "V1.A1.57", d: "2026-12-31", n: "Nothing is kept in the browser any more. Your players, Watchlist, slots, settings, news archive and the ESPN data are held only in the open tab (session storage): a refresh keeps them, closing the tab erases them, and a new file or a new tab starts empty. Use Export before you close the tab and Import to restore. Data saved by older versions is moved into the open tab once and removed from the browser; Export it right away if you want to keep it." },
+    { v: "V1.A1.56", d: "2026-12-30", n: "Import now restores a backup instead of merging. After you pick a file, a box shows how many players you have now and how many are in the file; click OK and My Players, the Watchlist, the slots (Active, BN, IL) and the settings become exactly what the file contains, so players added after the backup are removed. A file without a watchlist leaves your Watchlist unchanged. News archive items are still added, never deleted. A file with no players changes nothing." },
     { v: "V1.A1.55", d: "2026-12-22", n: "Game Log icon in My Players. Every player name in My Players and in the Watchlist now has a ▤ icon on its right; click it to open that player's Game Log. Double-clicking a player name no longer opens the Game Log (it now opens the news link of the row, like the other cells)." },
     { v: "V1.A1.54", d: "2026-12-22", n: "Fixed the Manual tab. In V1.A1.53 one line of the manual text was written wrongly, so opening Manual showed the Changelog instead. The Manual opens again and the Player List line about the Log column is back." },
     { v: "V1.A1.53", d: "2026-11-06", n: "Recent performance in Player List. A new Period box next to Per game / Total lets you switch the stat columns to Last 7 days, 10 days, 14 days, 30 days, Last 5 games or Last 10 games (GP becomes the games played in that window). Recent numbers need each player's game log, so they load only for the players currently shown, up to 60. If more match, narrow the list first (team, search, filter or Watching only). Stat filters still use the season numbers. Sorting uses the recent numbers." },
@@ -464,14 +480,14 @@
   }
   function loadRoster() {
     try {
-      var v = JSON.parse(localStorage.getItem(STORE_KEY) || "[]");
+      var v = JSON.parse(STORE.getItem(STORE_KEY) || "[]");
       if (!Array.isArray(v)) return [];
       return v.filter(function (x) { return x && x.name; }).map(function (x) { return { name: String(x.name), id: x.id ? String(x.id) : "", slot: (x.slot === "BN" || x.slot === "IL") ? x.slot : "" }; });
     } catch (e) { return []; }
   }
   function saveRoster() {
     var ok = true;
-    try { localStorage.setItem(STORE_KEY, JSON.stringify(roster)); } catch (e) { ok = false; }
+    try { STORE.setItem(STORE_KEY, JSON.stringify(roster)); } catch (e) { ok = false; }
     if (!ok) statusLeft.textContent = "Could not save in this browser. Use Export to keep your list.";
     return ok;
   }
@@ -738,11 +754,11 @@
   var watchMode = "season", watch = loadWatchList(), sortWatch = { k: null, d: 1 }, pickWatchOnly = false, watchSeason = null, watchErr = "", watchLoading = false;
   function loadWatchList() {
     try {
-      var v = JSON.parse(localStorage.getItem(WATCH_KEY) || "[]");
+      var v = JSON.parse(STORE.getItem(WATCH_KEY) || "[]");
       return Array.isArray(v) ? v.filter(function (x) { return x && x.name; }).map(function (x) { return { name: String(x.name), id: x.id ? String(x.id) : "" }; }) : [];
     } catch (e) { return []; }
   }
-  function saveWatch() { try { localStorage.setItem(WATCH_KEY, JSON.stringify(watch)); } catch (e) { statusLeft.textContent = "Could not save the watchlist in this browser. Use Export to keep it."; } }
+  function saveWatch() { try { STORE.setItem(WATCH_KEY, JSON.stringify(watch)); } catch (e) { statusLeft.textContent = "Could not save the watchlist in this browser. Use Export to keep it."; } }
   function watchIndex(id) { for (var i = 0; i < watch.length; i++) if (String(watch[i].id) === String(id)) return i; return -1; }
   function toggleWatch(id, nm) {
     var p = (playersAll || []).filter(function (x) { return x.id === String(id); })[0];
@@ -755,7 +771,7 @@
     repaintCurrent();
   }
   var catSel = CAT_DEFAULT.slice();
-  try { var cs = JSON.parse(localStorage.getItem(CAT_KEY) || "null"); if (Array.isArray(cs) && cs.length) catSel = cs; } catch (e) {}
+  try { var cs = JSON.parse(STORE.getItem(CAT_KEY) || "null"); if (Array.isArray(cs) && cs.length) catSel = cs; } catch (e) {}
   function catList() { return CATS.filter(function (c) { return catSel.indexOf(c.k) !== -1; }); }
   function catDef(k) { return CATS.filter(function (c) { return c.k === k; })[0]; }
   function comps(st) {
@@ -775,7 +791,7 @@
   }
   function catText(comp, k) { var d = catDef(k); return comp && d ? d.f(comp).s : ""; }
   function catNum(f, k) { var d = catDef(k); return f.comp && d ? d.f(f.comp).v : NaN; }
-  function saveCats() { try { localStorage.setItem(CAT_KEY, JSON.stringify(catSel)); } catch (e) {} }
+  function saveCats() { try { STORE.setItem(CAT_KEY, JSON.stringify(catSel)); } catch (e) {} }
   function renderCatPanel() {
     var el = document.getElementById("catPanel");
     function group(g, title) {
@@ -993,7 +1009,7 @@
   /* ---------- Season data (all players, one season) ---------- */
   /* ---------- Roster % (ESPN fantasy ownership) ---------- */
   var OWN_KEY = "ps_own_v1", ownMap = {}, ownT = 0, ownErr = "", ownBusy = null;
-  try { var oc = JSON.parse(localStorage.getItem(OWN_KEY) || "null"); if (oc && oc.map && Date.now() - oc.t < 1800000) { ownMap = oc.map; ownT = oc.t; } } catch (e) {}
+  try { var oc = JSON.parse(STORE.getItem(OWN_KEY) || "null"); if (oc && oc.map && Date.now() - oc.t < 1800000) { ownMap = oc.map; ownT = oc.t; } } catch (e) {}
   function ownOf(id) { var o = ownMap[String(id)]; return o || null; }
   function pctText(v, signed) { if (v == null || isNaN(v)) return ""; var t = (Math.round(v * 10) / 10).toFixed(1); return signed && v > 0 ? "+" + t : t; }
   function ensureOwn(force) {
@@ -1016,7 +1032,7 @@
     }
     ownBusy = get(true).catch(function () { return get(false); }).then(function (m) {
       ownMap = m; ownT = Date.now(); ownErr = "";
-      try { localStorage.setItem(OWN_KEY, JSON.stringify({ t: ownT, map: m })); } catch (e) {}
+      try { STORE.setItem(OWN_KEY, JSON.stringify({ t: ownT, map: m })); } catch (e) {}
     }).catch(function (err) { ownErr = err.message || "failed"; }).then(function () {
       ownBusy = null;
       if (!eventId) { if (sheet === "pick") paint(pickRows()); else if (sheet === "mine") paint(mineRows()); }
@@ -1147,7 +1163,7 @@
     if (!force && c && Date.now() - c.t < ttl) return Promise.resolve();
     if (!force) {
       try {
-        var sv = JSON.parse(localStorage.getItem(SEASON_KEY + y) || "null");
+        var sv = JSON.parse(STORE.getItem(SEASON_KEY + y) || "null");
         if (sv && sv.map && Date.now() - sv.t < ttl) { seasonData[y] = sv; return Promise.resolve(); }
       } catch (e) {}
     }
@@ -1188,7 +1204,7 @@
     }).then(function () {
       if (!Object.keys(map).length && !wrongSeason) throw new Error("no data for " + seasonLabel(y));
       seasonData[y] = { t: Date.now(), map: map };
-      try { localStorage.setItem(SEASON_KEY + y, JSON.stringify(seasonData[y])); } catch (e) {}
+      try { STORE.setItem(SEASON_KEY + y, JSON.stringify(seasonData[y])); } catch (e) {}
     });
   }
 
@@ -1196,7 +1212,7 @@
   function loadPlayers(force) {
     if (!force) {
       try {
-        var c = JSON.parse(localStorage.getItem(PLAYERS_KEY) || "null");
+        var c = JSON.parse(STORE.getItem(PLAYERS_KEY) || "null");
         if (c && c.v === 2 && c.list && c.list.length && c.teams && Date.now() - c.t < 7 * 86400000) { playersAll = c.list; teamsAll = c.teams; return Promise.resolve(); }
       } catch (e) {}
     }
@@ -1240,7 +1256,7 @@
           var used = teams.filter(function (t) { return t.abbr; });
           used.sort(function (a, b) { return a.name.localeCompare(b.name); });
           playersAll = all; teamsAll = used;
-          try { localStorage.setItem(PLAYERS_KEY, JSON.stringify({ v: 2, t: Date.now(), list: all, teams: used })); } catch (e) {}
+          try { STORE.setItem(PLAYERS_KEY, JSON.stringify({ v: 2, t: Date.now(), list: all, teams: used })); } catch (e) {}
         });
       });
   }
@@ -1780,7 +1796,7 @@
   }
 
   /* ---------- Changelog sheet ---------- */
-  var MANUAL = [["h1", "使用手冊"], ["h2", "一、這個工具是什麼"], ["li", "• 這是一個只在你自己瀏覽器裡執行的籃球即時比分與奇幻籃球（Fantasy，就是組自己的球員陣容比賽）輔助工具。"], ["li", "• 資料來自 ESPN 的公開資料，不需要登入，也沒有把任何東西上傳到伺服器。"], ["li", "• 你的球員名單、設定和新聞存檔都保存在這個瀏覽器裡。換一台電腦或手機，資料是分開的，要搬家請用 Export / Import。"], ["li", "• 所有分頁都在畫面最下方，按一下就切換。"], ["h2", "二、分頁說明"], ["h3", "Sheet1（比分）"], ["li", "• 顯示今天的所有比賽，按 Prev / Next 換日期，按 Today 回到今天。"], ["li", "• 日期會自動跟著 ESPN 的比賽日換日，你按了 Prev / Next 之後才會固定在那一天。"], ["li", "• 點任何一場比賽，會進入該場的 Box Score（每位球員的數據）和 Play-by-Play（逐筆比賽過程）。"], ["li", "• 看比賽時，按 Back 回到 Sheet1，按 My Players 回到你的球員頁。"], ["h3", "Player List（球員清單）"], ["li", "• 列出所有球員，可用球隊、位置、搜尋框篩選，也可以切換賽季與「每場平均／總計」。"], ["li", "• 點球員名字：加入或移出你的 My Players。"], ["li", "• 點星號：加入或移出 Watchlist（觀察名單，就是你想撿的候選人）。"], ["li", "• 點最右邊的 ▤（Log 欄）：直接打開該球員的 Game Log。"], ["li", "• Period 下拉選單可以把數據改成近 7 天、10 天、14 天、30 天、近 5 場或近 10 場。近期數據要逐一讀取球員的逐場紀錄，所以最多只對目前顯示的 60 位球員計算，超過請先用球隊、搜尋或篩選縮小範圍。數值篩選仍然使用整季數據。"], ["li", "• Own% 是這位球員在 ESPN 聯盟被擁有的比例，Chg% 是和前一天相比的變化。"], ["h3", "My Players（我的球員）"], ["li", "• 上半部是你的球員，今天有比賽的會顯示即時數據，綠色列代表正在場上。"], ["li", "• 下半部是 Watchlist，按 Watchlist: Season／Today 可以切換賽季平均與今天數據。"], ["li", "• 「No game」代表他的球隊今天沒有比賽；「Waiting for data」代表比賽已開打，但數據還沒抓到，請按 Refresh All。"], ["li", "• 點球員名字右邊的 ▤ 圖示（My Players 和 Watchlist 都有），會打開他的 Game Log；雙擊（手機是連點兩下）任何格子，會打開該列的新聞連結。"], ["li", "• 按 Categories 勾選要顯示的比項；按 Paste from Yahoo 可以貼上陣容文字；按 Pick players 到球員清單挑人。"], ["li", "• Slot 欄：每位球員可選 Active（上場）、BN（板凳）、IL（傷兵名單）。合計列只加總 Active 球員，BN 和 IL 會顯示成灰色，不計入合計。"], ["li", "• 排序：沒點欄位排序時，有比賽的 Active 球員依開賽時間排（最早在最上面），接著是沒比賽的 Active，再來是 BN，最後是 IL。點 Game 欄標題會依實際開賽時間排序。無論依哪一欄排序，BN 和 IL 都固定在最下面。"], ["h3", "Schedule 與 Team Schedule（賽程）"], ["li", "• Schedule 依「球員」排列，只看你的球員未來 7 天的對手。"], ["li", "• Team Schedule 依「球隊」排列，每天一欄顯示對手，主場是 vs、客場是 @，每週後面有一欄週合計。"], ["li", "• 你可以選一週從星期幾開始，也可以選看 2、4、6 或 8 週，設定會被記住。"], ["li", "• 橘色代表背靠背（前一天也有比賽），最多場次的週標綠色，最少標紅色，灰字代表已經打過。"], ["h3", "News（新聞）"], ["li", "• 顯示球員新聞，可以切換「只看我的球員」或「全聯盟」。"], ["li", "• 按 Translate 可以把標題翻成中文，新聞會自動存檔 30 天，最多 3,000 筆，Export 時也會一併備份。"], ["h3", "Injuries（傷兵）"], ["li", "• 顯示傷勢、部位、預計回歸日期，可以選看「我的球員＋Watchlist」「我的球員」「Watchlist」或「全聯盟」。"], ["h3", "Game Log（逐場紀錄）"], ["li", "• 一次看一位球員，每場一行，由新到舊，包含日期（美東時間）、對手、比分與你設定的比項。"], ["li", "• 表頭下面有賽季平均、近 5 場、近 10 場。"], ["li", "• 可以用 Team 篩選球隊，也可以用搜尋框輸入任何球員名字。"], ["h3", "Player Stats（球員數據）"], ["li", "• 可以看你的球員在不同區間的數據：近 7 天、14 天、30 天、近 5 場、10 場、整季與生涯。"], ["h3", "Changelog（版本紀錄）"], ["li", "• 記錄每個版本新增了什麼，最新的在最上面。"], ["h2", "三、League Settings 與 Export for AI"], ["li", "• League Settings 可以設定比法（比項制或積分制）、比項、陣容位置、每週異動上限、近期區間，以及給 AI 的備註。"], ["li", "• 候選池（Candidate pool）會從全聯盟挑出 Own% 在你設定值以下的球員，預設 15%、場均至少 10 分鐘、最多 50 人。"], ["li", "• 按 Export for AI 會產生一份文字，按 Copy 複製後貼給 AI，請它建議該丟誰、撿誰。"], ["li", "• 文字越長，AI 讀起來越花額度；想縮短，可以減少候選池人數或關掉新聞。"], ["h2", "四、共用功能"], ["li", "• 排序：點欄位標題，再點一次會反向排序。"], ["li", "• 搜尋：三個搜尋框都支援萬用字元（* 代表任意長度的字，? 代表一個字）、順序顛倒（james le）、只打字首（sc 找得到 Stephen Curry）和少打幾個字（lbj 找得到 LeBron James，至少 3 個字母）。搜尋框有文字時右邊會出現 ×，點一下或按 Esc 就清除。"], ["li", "• 縮放：工具列的 A− 和 A+ 可以把表格縮小或放大，從 60% 到 150%。"], ["li", "• Refresh All：重新抓取所有資料。"], ["h2", "五、備份與搬家"], ["li", "• Export 會下載 my_players.json，裡面有你的球員、Watchlist、新聞存檔與所有設定。"], ["li", "• Import 可以把這個檔案讀回來，合併進現有資料。"], ["li", "• 清除瀏覽器資料、換電腦或換手機之前，請先 Export。"], ["h2", "六、常見問題"], ["li", "• 為什麼沒有數據？ 先確認該球員今天有沒有比賽；有比賽仍空白，按 Refresh All。"], ["li", "• 手機打不開？ 必須用手機瀏覽器開啟網頁版，用檔案預覽程式開會無法執行。"], ["li", "• Own% 為什麼和 Yahoo 不一樣？ 這是 ESPN 聯盟的數字，只能當作熱度參考。"], ["li", "• 某一欄是空白或問號？ 通常是 ESPN 暫時沒回應，按 Refresh All 重試。"]];
+  var MANUAL = [["h1", "使用手冊"], ["h2", "一、這個工具是什麼"], ["li", "• 這是一個只在你自己瀏覽器裡執行的籃球即時比分與奇幻籃球（Fantasy，就是組自己的球員陣容比賽）輔助工具。"], ["li", "• 資料來自 ESPN 的公開資料，不需要登入，也沒有把任何東西上傳到伺服器。"], ["li", "• 這個工具不會在瀏覽器裡留下任何資料：你的球員名單、設定和新聞存檔只存在目前開著的分頁，重新整理（F5）不會消失，關掉分頁就全部消失，開新檔案或新分頁都是全空白。要保留請在關掉分頁前按 Export，下次開啟後按 Import 還原。"], ["li", "• 所有分頁都在畫面最下方，按一下就切換。"], ["h2", "二、分頁說明"], ["h3", "Sheet1（比分）"], ["li", "• 顯示今天的所有比賽，按 Prev / Next 換日期，按 Today 回到今天。"], ["li", "• 日期會自動跟著 ESPN 的比賽日換日，你按了 Prev / Next 之後才會固定在那一天。"], ["li", "• 點任何一場比賽，會進入該場的 Box Score（每位球員的數據）和 Play-by-Play（逐筆比賽過程）。"], ["li", "• 看比賽時，按 Back 回到 Sheet1，按 My Players 回到你的球員頁。"], ["h3", "Player List（球員清單）"], ["li", "• 列出所有球員，可用球隊、位置、搜尋框篩選，也可以切換賽季與「每場平均／總計」。"], ["li", "• 點球員名字：加入或移出你的 My Players。"], ["li", "• 點星號：加入或移出 Watchlist（觀察名單，就是你想撿的候選人）。"], ["li", "• 點最右邊的 ▤（Log 欄）：直接打開該球員的 Game Log。"], ["li", "• Period 下拉選單可以把數據改成近 7 天、10 天、14 天、30 天、近 5 場或近 10 場。近期數據要逐一讀取球員的逐場紀錄，所以最多只對目前顯示的 60 位球員計算，超過請先用球隊、搜尋或篩選縮小範圍。數值篩選仍然使用整季數據。"], ["li", "• Own% 是這位球員在 ESPN 聯盟被擁有的比例，Chg% 是和前一天相比的變化。"], ["h3", "My Players（我的球員）"], ["li", "• 上半部是你的球員，今天有比賽的會顯示即時數據，綠色列代表正在場上。"], ["li", "• 下半部是 Watchlist，按 Watchlist: Season／Today 可以切換賽季平均與今天數據。"], ["li", "• 「No game」代表他的球隊今天沒有比賽；「Waiting for data」代表比賽已開打，但數據還沒抓到，請按 Refresh All。"], ["li", "• 點球員名字右邊的 ▤ 圖示（My Players 和 Watchlist 都有），會打開他的 Game Log；雙擊（手機是連點兩下）任何格子，會打開該列的新聞連結。"], ["li", "• 按 Categories 勾選要顯示的比項；按 Paste from Yahoo 可以貼上陣容文字；按 Pick players 到球員清單挑人。"], ["li", "• Slot 欄：每位球員可選 Active（上場）、BN（板凳）、IL（傷兵名單）。合計列只加總 Active 球員，BN 和 IL 會顯示成灰色，不計入合計。"], ["li", "• 排序：沒點欄位排序時，有比賽的 Active 球員依開賽時間排（最早在最上面），接著是沒比賽的 Active，再來是 BN，最後是 IL。點 Game 欄標題會依實際開賽時間排序。無論依哪一欄排序，BN 和 IL 都固定在最下面。"], ["h3", "Schedule 與 Team Schedule（賽程）"], ["li", "• Schedule 依「球員」排列，只看你的球員未來 7 天的對手。"], ["li", "• Team Schedule 依「球隊」排列，每天一欄顯示對手，主場是 vs、客場是 @，每週後面有一欄週合計。"], ["li", "• 你可以選一週從星期幾開始，也可以選看 2、4、6 或 8 週，設定只在目前分頁有效，要保留請先 Export。"], ["li", "• 橘色代表背靠背（前一天也有比賽），最多場次的週標綠色，最少標紅色，灰字代表已經打過。"], ["h3", "News（新聞）"], ["li", "• 顯示球員新聞，可以切換「只看我的球員」或「全聯盟」。"], ["li", "• 按 Translate 可以把標題翻成中文，新聞會自動存檔 30 天，最多 3,000 筆，Export 時也會一併備份。"], ["h3", "Injuries（傷兵）"], ["li", "• 顯示傷勢、部位、預計回歸日期，可以選看「我的球員＋Watchlist」「我的球員」「Watchlist」或「全聯盟」。"], ["h3", "Game Log（逐場紀錄）"], ["li", "• 一次看一位球員，每場一行，由新到舊，包含日期（美東時間）、對手、比分與你設定的比項。"], ["li", "• 表頭下面有賽季平均、近 5 場、近 10 場。"], ["li", "• 可以用 Team 篩選球隊，也可以用搜尋框輸入任何球員名字。"], ["h3", "Player Stats（球員數據）"], ["li", "• 可以看你的球員在不同區間的數據：近 7 天、14 天、30 天、近 5 場、10 場、整季與生涯。"], ["h3", "Changelog（版本紀錄）"], ["li", "• 記錄每個版本新增了什麼，最新的在最上面。"], ["h2", "三、League Settings 與 Export for AI"], ["li", "• League Settings 可以設定比法（比項制或積分制）、比項、陣容位置、每週異動上限、近期區間，以及給 AI 的備註。"], ["li", "• 候選池（Candidate pool）會從全聯盟挑出 Own% 在你設定值以下的球員，預設 15%、場均至少 10 分鐘、最多 50 人。"], ["li", "• 按 Export for AI 會產生一份文字，按 Copy 複製後貼給 AI，請它建議該丟誰、撿誰。"], ["li", "• 文字越長，AI 讀起來越花額度；想縮短，可以減少候選池人數或關掉新聞。"], ["h2", "四、共用功能"], ["li", "• 排序：點欄位標題，再點一次會反向排序。"], ["li", "• 搜尋：三個搜尋框都支援萬用字元（* 代表任意長度的字，? 代表一個字）、順序顛倒（james le）、只打字首（sc 找得到 Stephen Curry）和少打幾個字（lbj 找得到 LeBron James，至少 3 個字母）。搜尋框有文字時右邊會出現 ×，點一下或按 Esc 就清除。"], ["li", "• 縮放：工具列的 A− 和 A+ 可以把表格縮小或放大，從 60% 到 150%。"], ["li", "• Refresh All：重新抓取所有資料。"], ["h2", "五、備份與搬家"], ["li", "• Export 會下載 my_players.json，裡面有你的球員、Watchlist、新聞存檔與所有設定。"], ["li", "• Import 會把這個檔案還原：選檔案後會先顯示目前人數和檔案裡的人數，按確定後，My Players、Watchlist、Slot 和設定都會變成跟檔案完全一樣，備份之後才新增的球員會被移除。新聞存檔只會增加，不會刪除。"], ["li", "• 關掉分頁、換電腦或換手機之前，請先 Export。"], ["h2", "六、常見問題"], ["li", "• 為什麼沒有數據？ 先確認該球員今天有沒有比賽；有比賽仍空白，按 Refresh All。"], ["li", "• 手機打不開？ 必須用手機瀏覽器開啟網頁版，用檔案預覽程式開會無法執行。"], ["li", "• Own% 為什麼和 Yahoo 不一樣？ 這是 ESPN 聯盟的數字，只能當作熱度參考。"], ["li", "• 某一欄是空白或問號？ 通常是 ESPN 暫時沒回應，按 Refresh All 重試。"]];
   function manualRows() {
     var rows = [];
     MANUAL.forEach(function (m) {
@@ -2022,11 +2038,11 @@
   /* ---------- Translation (news -> Traditional Chinese) ---------- */
   var TR_KEY = "ps_tr_v3";
   var trEng = "g", trOn = false, trEngine = null, trNote = "", trRun = 0, newsShown = [], trMap = {};
-  try { trMap = JSON.parse(localStorage.getItem(TR_KEY) || "{}") || {}; } catch (e) { trMap = {}; }
+  try { trMap = JSON.parse(STORE.getItem(TR_KEY) || "{}") || {}; } catch (e) { trMap = {}; }
   function trSave() {
     var ks = Object.keys(trMap);
     if (ks.length > 400) ks.slice(0, ks.length - 400).forEach(function (k) { delete trMap[k]; });
-    try { localStorage.setItem(TR_KEY, JSON.stringify(trMap)); } catch (e) {}
+    try { STORE.setItem(TR_KEY, JSON.stringify(trMap)); } catch (e) {}
   }
   function getTranslator() {
     if (trEngine) return Promise.resolve(trEngine);
@@ -2161,13 +2177,13 @@
   var NEWS_SITE_URL = BASE + "news?limit=50";
   var NEWS_SEEN_KEY = "ps_newsseen_v1";
   var ARCH_KEY = "ps_newsarch_v1", ARCH_DAYS = 30, ARCH_MAX = 3000, newsArch = loadArch();
-  function loadArch() { try { var a = JSON.parse(localStorage.getItem(ARCH_KEY) || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+  function loadArch() { try { var a = JSON.parse(STORE.getItem(ARCH_KEY) || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
   function saveArch() {
     var cut = Date.now() - ARCH_DAYS * 86400000;
     newsArch = newsArch.filter(function (x) { return x && x.id != null && x.t >= cut; }).sort(function (a, b) { return b.t - a.t; }).slice(0, ARCH_MAX);
-    try { localStorage.setItem(ARCH_KEY, JSON.stringify(newsArch)); }
+    try { STORE.setItem(ARCH_KEY, JSON.stringify(newsArch)); }
     catch (e) {
-      try { newsArch = newsArch.slice(0, Math.floor(newsArch.length / 2)); localStorage.setItem(ARCH_KEY, JSON.stringify(newsArch)); }
+      try { newsArch = newsArch.slice(0, Math.floor(newsArch.length / 2)); STORE.setItem(ARCH_KEY, JSON.stringify(newsArch)); }
       catch (e2) { statusLeft.textContent = "Could not save the news archive in this browser. Use Export to keep it."; }
     }
   }
@@ -2265,7 +2281,7 @@
     return go.then(function () {
       newsLoading = false;
       if (sheet === "news" && !eventId) { paint(newsRows()); startTranslate(); }
-      try { localStorage.setItem(NEWS_SEEN_KEY, String(Date.now())); } catch (e) {}
+      try { STORE.setItem(NEWS_SEEN_KEY, String(Date.now())); } catch (e) {}
       stamp();
     });
   }
@@ -2280,7 +2296,7 @@
     sheet = "news";
     selR = 1; selC = 0;
     clearTimeout(timer);
-    try { newsMark = Number(localStorage.getItem(NEWS_SEEN_KEY) || 0); } catch (e) { newsMark = 0; }
+    try { newsMark = Number(STORE.getItem(NEWS_SEEN_KEY) || 0); } catch (e) { newsMark = 0; }
     renderChrome();
     fillNewsPlayers();
     paint(newsScope === "mine" && !roster.length ? newsRows() : loadingRows());
@@ -2440,7 +2456,7 @@
   function saveSettings() {
     if (!settingsReady) return;
     var str;
-    try { str = JSON.stringify(getSettings()); localStorage.setItem(SET_KEY, str); lastSetStr = str; } catch (e) {}
+    try { str = JSON.stringify(getSettings()); STORE.setItem(SET_KEY, str); lastSetStr = str; } catch (e) {}
   }
   function copySort(dst, src) {
     if (src && typeof src === "object" && (src.k === null || typeof src.k === "string")) { dst.k = src.k; dst.d = src.d === -1 ? -1 : 1; }
@@ -2767,27 +2783,39 @@
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
   }
   function importText(text) {
-    var items = [], restored = false, restoredNews = 0;
+    var items = [], settingsObj = null, newsList = null, watchNew = null;
+    function sameP(x, y) { return (x.id && y.id && x.id === y.id) || norm(x.name) === norm(y.name); }
+    function addItem(it) { if (!items.some(function (z) { return sameP(z, it); })) items.push(it); }
     try {
       var v = JSON.parse(text);
       if (v && !Array.isArray(v) && typeof v === "object") {
-        if (v.settings) { applySettings(v.settings); syncControls(); restored = true; }
-        if (Array.isArray(v.watch)) v.watch.forEach(function (w) { if (w && w.name && watchIndex(w.id) < 0 && (w.id || true)) { watch.push({ name: String(w.name), id: w.id ? String(w.id) : "" }); } });
-        saveWatch();
-        if (Array.isArray(v.newsArchive)) { var an = archAdd(v.newsArchive.filter(function (x) { return x && x.id != null && x.t; })); restoredNews = an; }
+        if (v.settings) settingsObj = v.settings;
+        if (Array.isArray(v.watch)) watchNew = v.watch.filter(function (w) { return w && w.name; }).map(function (w) { return { name: String(w.name), id: w.id ? String(w.id) : "" }; });
+        if (Array.isArray(v.newsArchive)) newsList = v.newsArchive.filter(function (x) { return x && x.id != null && x.t; });
         v = Array.isArray(v.players) ? v.players : [];
       }
       if (Array.isArray(v)) v.forEach(function (x) {
-        if (typeof x === "string") items.push({ name: x, id: "" });
-        else if (x && x.name) items.push({ name: String(x.name), id: x.id ? String(x.id) : "", slot: (x.slot === "BN" || x.slot === "IL") ? x.slot : "" });
+        if (typeof x === "string") addItem({ name: x, id: "", slot: "" });
+        else if (x && x.name) addItem({ name: String(x.name), id: x.id ? String(x.id) : "", slot: (x.slot === "BN" || x.slot === "IL") ? x.slot : "" });
       });
     } catch (e) {
-      text.split(/\r?\n/).forEach(function (l) { if (l.trim()) items.push({ name: l.trim(), id: "" }); });
+      text.split(/\r?\n/).forEach(function (l) { if (l.trim()) addItem({ name: l.trim(), id: "", slot: "" }); });
     }
-    var added = 0;
-    items.forEach(function (it) { var ri = rosterIndex(it.name, it.id); if (ri < 0) { roster.push(it); added++; } else if (it.slot) roster[ri].slot = it.slot; });
+    if (!items.length) { statusLeft.textContent = "Import: no players were found in the file. Nothing was changed."; return; }
+    var msg = "Restore this backup?\n\nMy Players: " + roster.length + " now, " + items.length + " in the file.\n" +
+      (watchNew ? "Watchlist: " + watch.length + " now, " + watchNew.length + " in the file.\n" : "Watchlist: the file has none, so it stays as it is.\n") +
+      "\nYour current lists will be replaced by the file. Players added after the backup will be removed.";
+    if (!window.confirm(msg)) { statusLeft.textContent = "Import cancelled. Nothing was changed."; return; }
+    var oldR = roster, added = 0, removed = 0;
+    items.forEach(function (it) { if (!oldR.some(function (r) { return sameP(r, it); })) added++; });
+    oldR.forEach(function (r) { if (!items.some(function (it) { return sameP(r, it); })) removed++; });
+    roster = items;
     saveRoster();
-    statusLeft.textContent = "Imported " + added + " player(s)" + (restored ? " and your settings" : "") + (restoredNews ? " and " + restoredNews + " news item(s)" : "");
+    if (watchNew) { watch = watchNew; }
+    saveWatch();
+    var restoredNews = newsList ? archAdd(newsList) : 0;
+    if (settingsObj) { applySettings(settingsObj); syncControls(); }
+    statusLeft.textContent = "Restored from file: My Players " + items.length + " (" + added + " added, " + removed + " removed)" + (watchNew ? ", Watchlist " + watchNew.length : "") + (settingsObj ? ", settings" : "") + (restoredNews ? ", " + restoredNews + " news item(s) added" : "") + ".";
     if (document.getElementById("catPanel") && !document.getElementById("catPanel").hidden) renderCatPanel();
     repaintCurrent();
     saveSettings();
@@ -3560,7 +3588,7 @@
 
   /* ---------- Team Schedule (all teams, by week) ---------- */
   var TS_KEY = "ps_tsched_v1";
-  try { var tsc = JSON.parse(localStorage.getItem(TS_KEY) || "null"); if (tsc && tsc.map && Date.now() - tsc.t < 86400000) tsCache = { t: tsc.t, map: tsc.map, bad: tsc.bad || [] }; } catch (e) {}
+  try { var tsc = JSON.parse(STORE.getItem(TS_KEY) || "null"); if (tsc && tsc.map && Date.now() - tsc.t < 86400000) tsCache = { t: tsc.t, map: tsc.map, bad: tsc.bad || [] }; } catch (e) {}
   function etDay(iso) {
     try { return new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(iso)); }
     catch (e) { return String(iso).slice(0, 10); }
@@ -3595,7 +3623,7 @@
       })).then(function () {
         if (Object.keys(map).length) {
           tsCache = { t: Date.now(), map: map, bad: bad };
-          try { localStorage.setItem(TS_KEY, JSON.stringify(tsCache)); } catch (e) {}
+          try { STORE.setItem(TS_KEY, JSON.stringify(tsCache)); } catch (e) {}
         } else throw new Error("could not load any team schedule");
       });
     }).catch(function (e) {
@@ -3725,13 +3753,14 @@
   });
   document.addEventListener("visibilitychange", function () { if (!document.hidden && sheet !== "stats") refresh(); });
 
-  try { applySettings(JSON.parse(localStorage.getItem(SET_KEY) || "null")); } catch (e) {}
+  try { applySettings(JSON.parse(STORE.getItem(SET_KEY) || "null")); } catch (e) {}
   var startSheet = lastMainSheet;
   settingsReady = true;
   syncControls();
   renderChrome();
   paint(loadingRows());
   loadList();
+  if (MIGRATED) setTimeout(function () { window.alert("Data saved by an older version (" + MIGRATED + " items) was moved into this tab and removed from the browser.\n\nThis tool no longer keeps anything in the browser. Click Export now if you want to keep your players, Watchlist and settings; closing this tab erases them."); }, 800);
   (function () {
     var m = startSheet;
     if (m === "pick") openPick();
